@@ -26,6 +26,10 @@ export default function Sequencer({ bpm }: Props){
     // schedule playback callback on 16th notes
     const stepRef = { current: 0 }
     const repeat = (time: number) => {
+      // debug: log each callback (throttled)
+      if(stepRef.current % 16 === 0){
+        console.debug('[Sequencer] transport callback step', stepRef.current)
+      }
       const step = stepRef.current % 64
       const p = pattern.steps[step]
       const players = (window as any).__dt_players
@@ -48,13 +52,16 @@ export default function Sequencer({ bpm }: Props){
 
   async function handlePlayClick(){
     try{
-      await Tone.start()
+      console.debug('[Sequencer] Play click - starting Tone')
+      const ctx = await Tone.start()
+      console.debug('[Sequencer] Tone.start resolved; context state=', Tone.context.state, ctx)
       // create players if not ready (must happen after user gesture / Tone.start)
       if(!playersReady){
         const hh = new Tone.MembraneSynth().toDestination()
         const sd = new Tone.NoiseSynth().toDestination()
         const bd = new Tone.MembraneSynth().toDestination()
         ;(window as any).__dt_players = {hh, sd, bd}
+        console.debug('[Sequencer] players created', (window as any).__dt_players)
         setPlayersReady(true)
       }
 
@@ -68,6 +75,8 @@ export default function Sequencer({ bpm }: Props){
       }
     }catch(e){
       console.error('Tone start failed',e)
+      // surface helpful debug info
+      console.debug('Tone.context.state=', Tone.context.state)
     }
   }
 
