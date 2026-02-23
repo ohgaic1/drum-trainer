@@ -14,10 +14,9 @@ export default function TransportBar({ bpm, onBpmChange }: Props) {
         min={40}
         max={240}
         value={bpm}
-        onChange={(e) => onBpmChange(Number(e.target.value))}
+        onChange={(e) => onBpmChange(Number((e.target as HTMLInputElement).value))}
       />
       <span style={{minWidth:40,textAlign:'center'}}>{bpm}</span>
-      <button onClick={() => { /* play/pause handled in Sequencer */ }}>Play</button>
     </div>
   )
 }
