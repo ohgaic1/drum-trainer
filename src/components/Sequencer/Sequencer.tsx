@@ -22,34 +22,21 @@ export default function Sequencer({ bpm }: Props){
     Tone.Transport.bpm.value = bpm
   },[bpm])
 
+  // sequence ref - we'll create/start it in the Play handler to ensure Tone.start() precedes any audio creation
+  const seqRef = React.useRef<Tone.Sequence | null>(null)
+
+  // cleanup on unmount
   useEffect(()=>{
-    // Use Tone.Sequence which accepts step indexes and avoids passing numeric tokens
-    // Build an array of 64 step indices
-    const steps = Array.from({length:64}, (_,i)=>i)
-    const seq = new Tone.Sequence((time: number, stepIndex: number) => {
-      // debug logging occasionally
-      if(stepIndex % 16 === 0) console.debug('[Sequencer] sequence step', stepIndex)
-      const p = pattern.steps[stepIndex]
-      const players = (window as any).__dt_players
-      if(p && players){
-        if(p.HH>0) players.hh.triggerAttackRelease('C6','8n',time, p.HH)
-        if(p.BD>0) players.bd.triggerAttackRelease('C1','8n',time, p.BD)
-        if(p['SD-R']>0 || p['SD-L']>0) players.sd.triggerAttackRelease('8n',time)
-      }
-    }, steps, '16n')
-
-    // start sequence at transport position 0 but don't start transport itself here
-    seq.start(0)
-
     return () => {
       try{
-        seq.stop()
-        seq.dispose()
-      }catch(e){
-        console.debug('sequence cleanup failed', e)
-      }
+        if(seqRef.current){
+          seqRef.current.stop()
+          seqRef.current.dispose()
+          seqRef.current = null
+        }
+      }catch(e){console.debug('sequence dispose failed', e)}
     }
-  },[pattern])
+  },[])
 
   async function handlePlayClick(){
     try{
@@ -64,6 +51,24 @@ export default function Sequencer({ bpm }: Props){
         ;(window as any).__dt_players = {hh, sd, bd}
         console.debug('[Sequencer] players created', (window as any).__dt_players)
         setPlayersReady(true)
+      }
+
+      // If sequence not yet created, create a simple 16-step sequence (for quick verification)
+      if(!seqRef.current){
+        const steps = Array.from({length:16}, (_,i)=>i)
+        const seq = new Tone.Sequence((time: number, stepIndex: number) => {
+          if(stepIndex % 4 === 0) console.debug('[Sequencer] sequence step', stepIndex)
+          // Map into pattern (pattern has 64 steps); use stepIndex as index for now
+          const p = pattern.steps[stepIndex]
+          const players = (window as any).__dt_players
+          if(p && players){
+            if(p.HH>0) players.hh.triggerAttackRelease('C6','8n',time, p.HH)
+            if(p.BD>0) players.bd.triggerAttackRelease('C1','8n',time, p.BD)
+            if(p['SD-R']>0 || p['SD-L']>0) players.sd.triggerAttackRelease('8n',time)
+          }
+        }, steps, '16n')
+        seq.start(0)
+        seqRef.current = seq
       }
 
       Tone.Transport.bpm.value = bpm
