@@ -23,29 +23,30 @@ export default function Sequencer({ bpm }: Props){
   },[bpm])
 
   useEffect(()=>{
-    // schedule playback callback on 16th notes
-    const stepRef = { current: 0 }
-    const repeat = (time: number) => {
-      // debug: log each callback (throttled)
-      if(stepRef.current % 16 === 0){
-        console.debug('[Sequencer] transport callback step', stepRef.current)
-      }
-      const step = stepRef.current % 64
-      const p = pattern.steps[step]
+    // Use Tone.Sequence which accepts step indexes and avoids passing numeric tokens
+    // Build an array of 64 step indices
+    const steps = Array.from({length:64}, (_,i)=>i)
+    const seq = new Tone.Sequence((time: number, stepIndex: number) => {
+      // debug logging occasionally
+      if(stepIndex % 16 === 0) console.debug('[Sequencer] sequence step', stepIndex)
+      const p = pattern.steps[stepIndex]
       const players = (window as any).__dt_players
       if(p && players){
         if(p.HH>0) players.hh.triggerAttackRelease('C6','8n',time, p.HH)
         if(p.BD>0) players.bd.triggerAttackRelease('C1','8n',time, p.BD)
         if(p['SD-R']>0 || p['SD-L']>0) players.sd.triggerAttackRelease('8n',time)
       }
-      stepRef.current = (stepRef.current + 1) % 64
-    }
-    const id = Tone.Transport.scheduleRepeat(repeat, '16n')
+    }, steps, '16n')
+
+    // start sequence at transport position 0 but don't start transport itself here
+    seq.start(0)
+
     return () => {
       try{
-        Tone.Transport.clear(id)
+        seq.stop()
+        seq.dispose()
       }catch(e){
-        Tone.Transport.cancel()
+        console.debug('sequence cleanup failed', e)
       }
     }
   },[pattern])
