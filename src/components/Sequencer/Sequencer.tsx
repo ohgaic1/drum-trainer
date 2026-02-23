@@ -79,7 +79,9 @@ export default function Sequencer({ bpm }: Props){
         ))}
       </div>
       <div style={{marginTop:12}}>
-        <button onClick={handlePlayClick}>{isPlaying? 'Stop':'Play'}</button>
+        <button onClick={handlePlayClick} aria-pressed={isPlaying}>
+          {isPlaying? 'Stop':'Play'}
+        </button>
       </div>
     </div>
   )
