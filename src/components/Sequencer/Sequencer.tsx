@@ -15,26 +15,18 @@ export default function Sequencer({ bpm }: Props){
   const [pattern] = useState<Pattern>(()=>makeEmptyPattern())
   const [isPlaying, setPlaying] = useState(false)
 
-  // simple Tone players using oscillator-based sounds for demo
+  // players will be created after the first user gesture (Tone.start)
   const [playersReady, setPlayersReady] = useState(false)
-  useEffect(()=>{
-    // create simple synths for each instrument
-    const hh = new Tone.MembraneSynth().toDestination()
-    const sd = new Tone.NoiseSynth().toDestination()
-    const bd = new Tone.MembraneSynth().toDestination()
-    ;(window as any).__dt_players = {hh, sd, bd}
-    setPlayersReady(true)
-    return () => { hh.dispose(); sd.dispose(); bd.dispose(); }
-  },[])
 
   useEffect(()=>{
     Tone.Transport.bpm.value = bpm
   },[bpm])
 
   useEffect(()=>{
+    // schedule playback callback on 16th notes
+    const stepRef = { current: 0 }
     const repeat = (time: number) => {
-      // sample: trigger HH on every 16th, BD on step 0
-      const step = Math.floor((Tone.Transport.ticks / (Tone.Transport.PPQ/4)) % 64)
+      const step = stepRef.current % 64
       const p = pattern.steps[step]
       const players = (window as any).__dt_players
       if(p && players){
@@ -42,21 +34,30 @@ export default function Sequencer({ bpm }: Props){
         if(p.BD>0) players.bd.triggerAttackRelease('C1','8n',time, p.BD)
         if(p['SD-R']>0 || p['SD-L']>0) players.sd.triggerAttackRelease('8n',time)
       }
+      stepRef.current = (stepRef.current + 1) % 64
     }
     const id = Tone.Transport.scheduleRepeat(repeat, '16n')
     return () => {
       try{
         Tone.Transport.clear(id)
       }catch(e){
-        // fallback: cancel all scheduled if clear fails
         Tone.Transport.cancel()
       }
     }
-  },[])
+  },[pattern])
 
   async function handlePlayClick(){
     try{
       await Tone.start()
+      // create players if not ready (must happen after user gesture / Tone.start)
+      if(!playersReady){
+        const hh = new Tone.MembraneSynth().toDestination()
+        const sd = new Tone.NoiseSynth().toDestination()
+        const bd = new Tone.MembraneSynth().toDestination()
+        ;(window as any).__dt_players = {hh, sd, bd}
+        setPlayersReady(true)
+      }
+
       Tone.Transport.bpm.value = bpm
       if(!isPlaying){
         Tone.Transport.start()
@@ -65,7 +66,9 @@ export default function Sequencer({ bpm }: Props){
         Tone.Transport.stop()
         setPlaying(false)
       }
-    }catch(e){console.error('Tone start failed',e)}
+    }catch(e){
+      console.error('Tone start failed',e)
+    }
   }
 
   return (
