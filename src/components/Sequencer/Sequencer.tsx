@@ -7,8 +7,15 @@ type Props = { bpm: number }
 const instruments = ['HH','SD-R','SD-L','BD'] as const
 
 function makeEmptyPattern(): Pattern {
-  const steps: Step[] = Array.from({length:64}).map(()=>({HH:0,'SD-R':0,'SD-L':0,BD:0}))
-  return {id: crypto.randomUUID(), name:'New Pattern', steps}
+  // create a simple demo pattern so the initial Play produces audible sound
+  const steps: Step[] = Array.from({length:64}).map((_, i) => {
+    const hh = (i % 2 === 0) ? 0.7 : 0 // hi-hat on every 8th/16th (even steps)
+    const bd = (i === 0 || i === 8) ? 1 : 0 // kick on bar start and middle
+    const sdR = (i === 4 || i === 12) ? 0.7 : 0 // snare on typical backbeat positions
+    const sdL = 0
+    return { HH: hh as any, 'SD-R': sdR as any, 'SD-L': sdL as any, BD: bd as any }
+  })
+  return { id: crypto.randomUUID(), name: 'Demo Pattern', steps }
 }
 
 export default function Sequencer({ bpm }: Props){
