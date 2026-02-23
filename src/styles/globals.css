@@ -1,0 +1,17 @@
+:root{
+  --bg: #0f172a;
+  --panel: #0b1220;
+  --accent: #ffb86b;
+  --muted: #94a3b8;
+  color-scheme: dark;
+}
+html,body,#root{height:100%;}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);color:#fff}
+.app{max-width:1100px;margin:0 auto;padding:16px}
+.app-header{display:flex;align-items:center;justify-content:space-between}
+main{margin-top:16px}
+
+/* basic responsive */
+@media (max-width:600px){
+  .app{padding:8px}
+}
